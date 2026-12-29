@@ -23,6 +23,10 @@ button:disabled{opacity:.5}
 .item button{margin-top:.75rem;background:var(--ok)}
 #msg{font-weight:600;min-height:1.4em}
 #placa,textarea{text-transform:uppercase}#placa::placeholder{text-transform:none}
+#login input{border-radius:14px;padding:.95rem;background:var(--card)}
+#login button{border-radius:999px}
+#login #esqueci{background:transparent;color:var(--ink);margin-top:.5rem}
+#login #troca{background:transparent;color:var(--blue);border:1px solid var(--blue);margin-top:4rem}
 </style>
 </head>
 <body>
@@ -33,8 +37,8 @@ button:disabled{opacity:.5}
 <label>E-mail<input id="email" type="email" required autocomplete="username"></label>
 <label>Senha (mínimo 6 caracteres)<input id="senha" type="password" required minlength="6" autocomplete="current-password"></label>
 <button id="ok">Entrar</button>
-<p><button type="button" id="troca">Criar conta</button></p>
-<button type="button" id="esqueci">Esqueci a senha</button>
+<button type="button" id="esqueci">Esqueceu a senha?</button>
+<button type="button" id="troca">Criar nova conta</button>
 </form>
 <p id="aviso" role="alert"></p>
 <button type="button" id="sair" hidden>Sair</button>
@@ -214,7 +218,7 @@ $('troca').onclick=()=>{
   novoCad=!novoCad;diz('');
   $('lNome').hidden=!novoCad;$('cadNome').required=novoCad;$('esqueci').hidden=novoCad;
   $('ok').textContent=novoCad?'Cadastrar':'Entrar';
-  $('troca').textContent=novoCad?'Já tenho conta':'Criar conta';
+  $('troca').textContent=novoCad?'Já tenho conta':'Criar nova conta';
 };
 $('login').onsubmit=async ev=>{
   ev.preventDefault();diz('');
@@ -233,7 +237,7 @@ $('sair').onclick=()=>firebase.auth().signOut();
 function para(l){l.forEach(p=>p());l.length=0}
 function pendentes(){
   dados.push(db.collection('pendentes').onSnapshot(q=>{
-    $('pend').replaceChildren(...q.docs.map(d=>{
+    $('pend').replaceChildren(...q.docs.filter(d=>d.id!==firebase.auth().currentUser.uid).map(d=>{
       const r=d.data(),c=el('div','','item');
       c.append(el('p','Novo cadastro: '+r.nome+' ('+r.email+')'));
       const sim=el('button','Aprovar'),nao=el('button','Recusar');
@@ -261,7 +265,7 @@ firebase.auth().onAuthStateChanged(u=>{
   paradas.push(db.doc('equipe/'+u.uid).onSnapshot(async d=>{
     para(dados);
     $('app').hidden=!d.exists;
-    if(d.exists){diz('');fixaNome(d.data().nome);abre(d.data().admin===true);return}
+    if(d.exists){diz('');fixaNome(d.data().nome);if(d.data().admin===true)$('quem').textContent+=' (administrador)';abre(d.data().admin===true);return}
     diz('Cadastro aguardando a aprovação do responsável da oficina.');
     try{
       const ref=db.doc('pendentes/'+u.uid);
