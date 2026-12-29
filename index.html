@@ -106,6 +106,34 @@ function card(r){
     };
     d.append(l,b);
   }
+  const ed=el('button','✏️ Editar');ed.type='button';
+  ed.style.cssText='background:transparent;color:var(--blue);border:1px solid var(--blue)';
+  ed.onclick=()=>{
+    const campo=(rotulo,tag,valor,max)=>{
+      const l=el('label',rotulo),c=document.createElement(tag);
+      c.value=valor||'';c.maxLength=max;l.append(c);return [l,c];
+    };
+    const [lp,ip]=campo('Placa','input',r.placa,8);
+    ip.style.textTransform='uppercase';
+    const [ls,is]=campo(r.saida?'Serviço realizado':'Serviço solicitado','textarea',r.servico,1000);
+    is.rows=3;
+    const ok=el('button','Salvar alteração'),nao=el('button','Cancelar');
+    nao.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
+    ok.onclick=async()=>{
+      const placa=limpa(ip.value),servico=is.value.trim().toUpperCase();
+      if(placa.length!==7){$('msg').textContent='A placa precisa ter 7 caracteres.';return}
+      if(r.saida&&!servico){$('msg').textContent='Descreva o serviço realizado.';return}
+      if(!r.saida&&lista.some(o=>o.id!==r.id&&!o.saida&&o.placa===placa)){$('msg').textContent='Essa placa já está na oficina.';return}
+      ok.disabled=true;
+      if(await salvar({...r,placa,servico},'Registro alterado: '+placa)){
+        guarda(placa).catch(()=>{});cards.delete(r.id);mostra();
+      }
+      ok.disabled=false;
+    };
+    nao.onclick=()=>{cards.delete(r.id);mostra()};
+    d.replaceChildren(lp,ls,ok,nao);
+  };
+  d.append(ed);
   const x=el('button','Excluir registro');x.type='button';
   x.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
   let certeza=false;
