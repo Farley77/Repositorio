@@ -1,88 +1,274 @@
-<!DOCTYPE html>
-<html lang="pt-br">
+<!doctype html>
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Star Wars Characters | By Farley Gomes</title>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="icon" href="./assets/millennium-falcon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registro da oficina</title>
+<style>
+:root{--bg:#e9ecee;--card:#fff;--ink:#17222b;--soft:#56646f;--line:#c5cdd3;--blue:#0b4aa2;--ok:#176b45;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a1f;--card:#1f272e;--ink:#eef2f4;--soft:#a5b2bc;--line:#3a464f;--blue:#6ea8ff;--ok:#62cf9b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a1f;--card:#1f272e;--ink:#eef2f4;--soft:#a5b2bc;--line:#3a464f;--blue:#6ea8ff;--ok:#62cf9b;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:1.5rem;margin:.5rem 0 1rem}h2{font-size:1.1rem;margin:1.75rem 0 .5rem}
+form,.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem;margin-bottom:.75rem}
+label{display:block;margin-bottom:.75rem;font-weight:600}
+input,textarea{display:block;width:100%;margin-top:.25rem;padding:.7rem;font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+button{width:100%;padding:.85rem;font:inherit;font-weight:700;border:0;border-radius:6px;background:var(--blue);color:var(--card);cursor:pointer}
+button:disabled{opacity:.5}
+.placa{display:inline-block;font:800 1.35rem/1 system-ui,sans-serif;letter-spacing:.12em;background:#fff;color:#111;border:2px solid #111;border-top:8px solid #0b4aa2;border-radius:5px;padding:.3rem .6rem;text-transform:uppercase}
+.item p{margin:.5rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.meta{color:var(--soft);font-size:.9rem}
+.item button{margin-top:.75rem;background:var(--ok)}
+#msg{font-weight:600;min-height:1.4em}
+#placa,textarea{text-transform:uppercase}#placa::placeholder{text-transform:none}
+</style>
 </head>
 <body>
-  <header>
+<main>
+<h1>Registro da oficina</h1>
+<form id="login" hidden>
+<label id="lNome" hidden>Nome completo<input id="cadNome" maxlength="60" autocomplete="name"></label>
+<label>E-mail<input id="email" type="email" required autocomplete="username"></label>
+<label>Senha (mínimo 6 caracteres)<input id="senha" type="password" required minlength="6" autocomplete="current-password"></label>
+<button id="ok">Entrar</button>
+<p><button type="button" id="troca">Criar conta</button></p>
+<button type="button" id="esqueci">Esqueci a senha</button>
+</form>
+<p id="aviso" role="alert"></p>
+<button type="button" id="sair" hidden>Sair</button>
+<div id="app" hidden>
+<div id="pend"></div>
+<p id="quem" hidden></p>
+<form id="f">
+<label>Placa<input id="placa" required maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Digite o final da placa"></label>
+<div id="sug"></div>
+<input id="nome" type="hidden">
+<label>Serviço solicitado<textarea id="serv" rows="2" maxlength="1000"></textarea></label>
+<button id="entrar" disabled>Registrar entrada</button>
+</form>
+<details><summary>Cadastrar placas no banco</summary>
+<form id="fp">
+<label>Placas (uma por linha)<textarea id="novas" rows="4" required></textarea></label>
+<button>Salvar placas</button>
+</form></details>
+<div id="msg" role="status">Carregando registros…</div>
+<button id="exp" type="button" hidden>Exportar para Excel</button>
+<h2>Na oficina</h2><div id="abertos"></div>
+<h2>Finalizados</h2>
+<label>Buscar placa<input id="busca" autocomplete="off"></label>
+<div id="feitos"></div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=t=>new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+const limpa=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
+let db,lista=[];
+const cards=new Map();
+function fixaNome(n){
+  $('nome').value=n;
+  $('quem').hidden=false;
+  $('quem').textContent='Funcionário: '+n;
+}
 
 
-      <div class="logo">
-        <img class="logo-img" alt="logo" src="./assets/star-wars-logo.png"/>
-        <span class="logo-text">Space</span>
-      </div>
+function el(tag,texto,classe){const e=document.createElement(tag);e.textContent=texto;if(classe)e.className=classe;return e}
 
-    <div class="start" id="start">
-      
-      <a href="./planet.html">
-        <div class="planetas, mesclado" id="planetas" >Planetas</div>
-      </a> 
-      
-      <a href="./starships.html">
-        <div class="naves, mesclado" id="naves">Naves</div>
-      </a>
+function card(r){
+  const chave=JSON.stringify(r);
+  const antigo=cards.get(r.id);
+  if(antigo&&antigo.chave===chave)return antigo.no;
+  const d=el('div','','item');
+  d.append(el('span',r.placa,'placa'),el('p','Entrada: '+fmt(r.entrada)+', por '+r.funcionario,'meta'));
+  if(r.saida){
+    d.append(el('p','Saída: '+fmt(r.saida)+', por '+r.funcionarioSaida,'meta'),el('p',r.servico));
+  }else{
+    const t=document.createElement('textarea');t.rows=3;t.maxLength=1000;t.value=r.servico||'';
+    const l=el('label','Serviço realizado');l.append(t);l.style.margin='.75rem 0 0';
+    const b=el('button','Registrar saída');
+    b.onclick=async()=>{
+      const nome=$('nome').value.trim();
+      if(!nome){$('msg').textContent='Cadastre seu nome no alto da página.';return}
+      if(!t.value.trim()){$('msg').textContent='Descreva o serviço realizado antes de registrar a saída.';t.focus();return}
+      b.disabled=true;
+      await salvar({...r,servico:t.value.trim().toUpperCase(),saida:Date.now(),funcionarioSaida:nome},'Saída registrada: '+r.placa);
+      b.disabled=false;
+    };
+    d.append(l,b);
+  }
+  const x=el('button','Excluir registro');x.type='button';
+  x.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
+  let certeza=false;
+  x.onclick=async()=>{
+    if(!certeza){
+      certeza=true;x.textContent='Toque de novo para excluir';
+      setTimeout(()=>{certeza=false;x.textContent='Excluir registro'},4000);return;
+    }
+    x.disabled=true;
+    try{await db.doc('servicos/'+r.id).delete();$('msg').textContent='Registro excluído: '+r.placa}
+    catch(e){$('msg').textContent='Não foi possível excluir ('+(e.code||e.message)+').'}
+    x.disabled=false;
+  };
+  d.append(x);
+  cards.set(r.id,{chave,no:d});
+  return d;
+}
 
-    </div>
+function preenche(caixa,itens,vazio){
+  const nos=itens.length?itens.map(card):[el('p',vazio,'meta')];
+  [...caixa.children].forEach(c=>{if(!nos.includes(c))c.remove()});
+  nos.forEach((n,i)=>{if(caixa.children[i]!==n)caixa.insertBefore(n,caixa.children[i]||null)});
+}
 
-    <div class="social-media">
-      <a href="https://www.instagram.com/" target="_blank">
-        <i class="fa-brands fa-instagram"></i>
-      </a>
-      <a href="https://www.facebook.com/" target="_blank">
-        <i class="fa-brands fa-facebook-f"></i>
-      </a>
-      <a href="https://github.com/" target="_blank">
-        <i class="fa-brands fa-github"></i>
-      </a>
-      <a href="https://www.linkedin.com/in/" target="_blank">
-        <i class="fa-brands fa-linkedin-in"></i>
-      </a>
-    </div>
-  </header>
+function mostra(){
+  const q=limpa($('busca').value);
+  preenche($('abertos'),lista.filter(r=>!r.saida),'Nenhum veículo na oficina.');
+  preenche($('feitos'),lista.filter(r=>r.saida&&r.placa.includes(q)).slice(0,50),'Nenhum registro finalizado.');
+}
+$('busca').oninput=mostra;
 
-  <div class="main-container">
+let banco=[],nova='';
+const conhecidas=()=>[...new Set([...banco,...lista.map(r=>r.placa)])].sort();
+function sugere(){
+  const q=limpa($('placa').value);
+  const achadas=q.length<2?[]:conhecidas().filter(p=>p.endsWith(q)&&p!==q).slice(0,6);
+  $('sug').replaceChildren(...achadas.map(p=>{
+    const b=el('button',p,'placa');b.type='button';
+    b.style.cssText='width:auto;margin:0 .5rem .75rem 0';
+    b.onclick=()=>{$('placa').value=p;sugere()};
+    return b;
+  }));
+}
+$('placa').oninput=sugere;
+const guarda=p=>db.doc('placas/'+p).set({placa:p});
+$('fp').onsubmit=async ev=>{
+  ev.preventDefault();
+  if(!db){$('msg').textContent='Não é possível salvar sem entrar na sua conta.';return}
+  const itens=$('novas').value.split(/[\n,;]+/).map(limpa).filter(Boolean);
+  const erradas=itens.filter(p=>p.length!==7);
+  if(erradas.length){$('msg').textContent='Corrija antes de salvar (7 caracteres): '+erradas.join(', ');return}
+  try{
+    for(const p of new Set(itens))await guarda(p);
+    $('novas').value='';$('msg').textContent='Placas salvas no banco.';
+  }catch(e){$('msg').textContent='Não foi possível salvar todas as placas. Verifique a permissão e tente de novo.'}
+};
 
-    <h2>Conheca todos os personagens de Star Wars em um so lugar</h2>
+async function salvar(r,ok){
+  try{await db.doc('servicos/'+r.id).set(r);$('msg').textContent=ok;return true}
+  catch(e){$('msg').textContent='Não foi possível salvar ('+(e.code||e.message)+'). Verifique a internet e sua permissão.';return false}
+}
 
-    <div class="main-content" id="main-content"></div>
+$('f').onsubmit=async ev=>{
+  ev.preventDefault();
+  const placa=limpa($('placa').value),nome=$('nome').value.trim();
+  if(placa.length!==7||!nome){$('msg').textContent='Informe a placa com 7 caracteres e o seu nome.';return}
+  if(lista.some(r=>!r.saida&&r.placa===placa)){$('msg').textContent='Este veículo já está na oficina.';return}
+  if(!conhecidas().includes(placa)&&nova!==placa){
+    nova=placa;
+    $('msg').textContent='Placa nova: '+placa+'. Confira no veículo e toque em “Registrar entrada” outra vez.';
+    return;
+  }
+  try{localStorage.setItem('nome',nome)}catch(e){}
+  $('entrar').disabled=true;
+  const r={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),placa,funcionario:nome,servico:$('serv').value.trim().toUpperCase(),entrada:Date.now(),saida:null};
+  if(await salvar(r,'Entrada registrada: '+placa)){$('placa').value='';$('serv').value='';sugere();guarda(placa).catch(()=>{})}
+  $('entrar').disabled=false;
+};
 
-    <div class="modal" id="modal" onclick="hideModal()">
-      <div class="modal-content" id="modal-content"></div>
-    </div>
+(()=>{
+  if(!window.XLSX)return;
+  $('exp').hidden=false;
+  $('exp').onclick=async()=>{
+    if(!lista.length){$('msg').textContent='Ainda não há registros para exportar.';return}
+    const data=t=>t?new Date(t).toLocaleDateString('pt-BR'):'';
+    const hora=t=>t?new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+    const linhas=[['Placa','Data de entrada','Hora de entrada','Data de saída','Hora de saída','Serviço / manutenção','Funcionário (entrada)','Funcionário (saída)'],
+      ...lista.map(r=>[r.placa,data(r.entrada),hora(r.entrada),data(r.saida),hora(r.saida),r.servico||'',r.funcionario,r.funcionarioSaida||''])];
+    const aba=XLSX.utils.aoa_to_sheet(linhas);
+    aba['!cols']=[10,16,16,14,14,45,22,22].map(wch=>({wch}));
+    const livro=XLSX.utils.book_new();XLSX.utils.book_append_sheet(livro,aba,'Serviços');
+    XLSX.writeFile(livro,'registros-oficina.xlsx');
+  };
+})();
 
-    <div class="buttons">
-      <button id="back-button" disabled>Anterior</button>
-      <button id="next-button" disabled>Próxima</button>
-    </div>
+// Cole aqui a configuração do seu projeto Firebase (veja o README.md)
+const firebaseConfig={
+  apiKey:"AIzaSyCqOnTUtk83JSsMuM-CjWN1KM3i_8Wm0ug",
+  authDomain:"oficina-477d1.firebaseapp.com",
+  projectId:"oficina-477d1",
+  appId:"1:511796881626:web:320514c7aa519e87db5de3"
+};
+firebase.initializeApp(firebaseConfig);
+db=firebase.firestore();
+let paradas=[],dados=[],novoCad=false;
+const erros={'auth/email-already-in-use':'Este e-mail já tem conta.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.','auth/invalid-email':'E-mail inválido.'};
+const diz=t=>{$('aviso').textContent=t};
+const falha=e=>diz('Sem acesso aos dados ('+e.code+').');
+$('troca').onclick=()=>{
+  novoCad=!novoCad;diz('');
+  $('lNome').hidden=!novoCad;$('cadNome').required=novoCad;$('esqueci').hidden=novoCad;
+  $('ok').textContent=novoCad?'Cadastrar':'Entrar';
+  $('troca').textContent=novoCad?'Já tenho conta':'Criar conta';
+};
+$('login').onsubmit=async ev=>{
+  ev.preventDefault();diz('');
+  const a=firebase.auth(),e=$('email').value.trim(),p=$('senha').value;
+  try{await (novoCad?a.createUserWithEmailAndPassword(e,p):a.signInWithEmailAndPassword(e,p));$('senha').value=''}
+  catch(x){diz(erros[x.code]||'Não foi possível concluir ('+x.code+').')}
+};
+$('esqueci').onclick=async()=>{
+  const e=$('email').value.trim();
+  if(!e){diz('Digite o seu e-mail primeiro.');return}
+  try{await firebase.auth().sendPasswordResetEmail(e);diz('Se houver conta com este e-mail, você receberá o link para trocar a senha.')}
+  catch(x){diz(erros[x.code]||'Não foi possível enviar ('+x.code+').')}
+};
+$('sair').onclick=()=>firebase.auth().signOut();
 
-  </div>
-
-  <footer>
-    <div class="social-media social-media2">
-      <a href="https://www.instagram.com/" target="_blank">
-        <i class="fa-brands fa-instagram"></i>
-      </a>
-      <a href="https://www.facebook.com/" target="_blank">
-        <i class="fa-brands fa-facebook-f"></i>
-      </a>
-      <a href="https://github.com/" target="_blank">
-        <i class="fa-brands fa-github" ></i>
-      </a>
-      <a href="https://www.linkedin.com/in/" target="_blank">
-        <i class="fa-brands fa-linkedin-in"></i>
-      </a>
-    </div>
-    <p class="footer-logo">Star Wars Characters</p>
-    <p class="copyrigth">Desenvolvido por &copy; Farley Gomes</p>
-  </footer>
-
-
-  <script src="https://kit.fontawesome.com/a747b09475.js" crossorigin="anonymous"></script>
-  <script src="./script.js"></script>
+function para(l){l.forEach(p=>p());l.length=0}
+function pendentes(){
+  dados.push(db.collection('pendentes').onSnapshot(q=>{
+    $('pend').replaceChildren(...q.docs.map(d=>{
+      const r=d.data(),c=el('div','','item');
+      c.append(el('p','Novo cadastro: '+r.nome+' ('+r.email+')'));
+      const sim=el('button','Aprovar'),nao=el('button','Recusar');
+      sim.onclick=()=>{
+        const lote=db.batch();
+        lote.set(db.doc('equipe/'+d.id),{nome:r.nome,email:r.email,admin:false});
+        lote.delete(d.ref);lote.commit().catch(falha);
+      };
+      nao.onclick=()=>d.ref.delete().catch(falha);
+      c.append(sim,nao);return c;
+    }));
+  },falha));
+}
+function abre(admin){
+  dados.push(db.collection('placas').onSnapshot(q=>{banco=q.docs.map(d=>d.data().placa);sugere()},falha));
+  dados.push(db.collection('servicos').orderBy('entrada','desc').limit(500).onSnapshot(q=>{
+    lista=q.docs.map(d=>d.data());$('entrar').disabled=false;$('msg').textContent='';mostra();
+  },falha));
+  if(admin)pendentes();
+}
+firebase.auth().onAuthStateChanged(u=>{
+  para(paradas);para(dados);lista=[];banco=[];cards.clear();
+  $('login').hidden=!!u;$('sair').hidden=!u;$('app').hidden=true;$('pend').replaceChildren();
+  if(!u)return;
+  paradas.push(db.doc('equipe/'+u.uid).onSnapshot(async d=>{
+    para(dados);
+    $('app').hidden=!d.exists;
+    if(d.exists){diz('');fixaNome(d.data().nome);abre(d.data().admin===true);return}
+    diz('Cadastro aguardando a aprovação do responsável da oficina.');
+    try{
+      const ref=db.doc('pendentes/'+u.uid);
+      if(!(await ref.get()).exists)await ref.set({nome:$('cadNome').value.trim()||u.email,email:u.email});
+    }catch(x){falha(x)}
+  },falha));
+});
+</script>
 </body>
 </html>
