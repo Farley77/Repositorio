@@ -27,6 +27,9 @@ button:disabled{opacity:.5}
 #login button{border-radius:999px}
 #login #esqueci{background:transparent;color:var(--ink);margin-top:.5rem}
 #login #troca{background:transparent;color:var(--blue);border:1px solid var(--blue);margin-top:4rem}
+.item{position:relative}
+.item button.lapis{position:absolute;top:.6rem;right:.6rem;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;background:transparent;color:var(--soft);border-radius:50%}
+.item button.lapis:hover,.item button.lapis:focus-visible{background:var(--bg);color:var(--blue)}
 </style>
 </head>
 <body>
@@ -106,8 +109,8 @@ function card(r){
     };
     d.append(l,b);
   }
-  const ed=el('button','✏️ Editar');ed.type='button';
-  ed.style.cssText='background:transparent;color:var(--blue);border:1px solid var(--blue)';
+  const ed=el('button','','lapis');ed.type='button';ed.title='Editar';ed.setAttribute('aria-label','Editar registro '+r.placa);
+  ed.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.33H5v-.92l9.06-9.06.92.92-9.06 9.06zM20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83a1 1 0 0 0 0-1.41z"/></svg>';
   ed.onclick=()=>{
     const campo=(rotulo,tag,valor,max)=>{
       const l=el('label',rotulo),c=document.createElement(tag);
