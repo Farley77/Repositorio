@@ -33,7 +33,7 @@ button:disabled{opacity:.5}
 <main>
 <h1>Registro da oficina</h1>
 <form id="login" hidden>
-<label id="lNome" hidden>Nome completo<input id="cadNome" maxlength="60" autocomplete="name" placeholder="Só digite o nome para cadastro" ></label>
+<label id="lNome" hidden>Nome completo<input id="cadNome" maxlength="60" autocomplete="name"></label>
 <label>E-mail<input id="email" type="email" required autocomplete="username"></label>
 <label>Senha (mínimo 6 caracteres)<input id="senha" type="password" required minlength="6" autocomplete="current-password"></label>
 <button id="ok">Entrar</button>
@@ -119,7 +119,7 @@ function card(r){
     catch(e){$('msg').textContent='Não foi possível excluir ('+(e.code||e.message)+').'}
     x.disabled=false;
   };
-  d.append(x);
+  if(souAdmin)d.append(x);
   cards.set(r.id,{chave,no:d});
   return d;
 }
@@ -187,7 +187,6 @@ $('f').onsubmit=async ev=>{
 
 (()=>{
   if(!window.XLSX)return;
-  $('exp').hidden=false;
   $('exp').onclick=async()=>{
     if(!lista.length){$('msg').textContent='Ainda não há registros para exportar.';return}
     const data=t=>t?new Date(t).toLocaleDateString('pt-BR'):'';
@@ -210,7 +209,7 @@ const firebaseConfig={
 };
 firebase.initializeApp(firebaseConfig);
 db=firebase.firestore();
-let paradas=[],dados=[],novoCad=false;
+let souAdmin=false,paradas=[],dados=[],novoCad=false;
 const erros={'auth/email-already-in-use':'Este e-mail já tem conta.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.','auth/invalid-email':'E-mail inválido.'};
 const diz=t=>{$('aviso').textContent=t};
 const falha=e=>diz('Sem acesso aos dados ('+e.code+').');
@@ -264,6 +263,8 @@ firebase.auth().onAuthStateChanged(u=>{
   if(!u)return;
   paradas.push(db.doc('equipe/'+u.uid).onSnapshot(async d=>{
     para(dados);
+    souAdmin=d.exists&&d.data().admin===true;
+    $('exp').hidden=!souAdmin;cards.clear();$('pend').replaceChildren();
     $('app').hidden=!d.exists;
     if(d.exists){diz('');fixaNome(d.data().nome);if(d.data().admin===true)$('quem').textContent+=' (administrador)';abre(d.data().admin===true);return}
     diz('Cadastro aguardando a aprovação do responsável da oficina.');
